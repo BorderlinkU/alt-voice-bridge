@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ALT Voice Input</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 30px 15px;
+      background: #f5f7fb;
+      color: #243047;
+    }
+
+    button {
+      padding: 16px 28px;
+      font-size: 18px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin: 24px auto;
+      max-width: 500px;
+      line-height: 1.5;
+    }
+
+    #result {
+      margin: 20px auto;
+      padding: 15px;
+      background: white;
+      border-radius: 10px;
+      max-width: 500px;
+      min-height: 45px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>ALT Voice Input</h2>
+  <p>Tap the button and speak in English.</p>
+
+  <button id="startButton">🎤 Start speaking</button>
+
+  <div id="status">Ready.</div>
+  <div id="result"></div>
+
+  <script>
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    const button = document.getElementById('startButton');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
+
+    let recognition;
+
+    if (!SpeechRecognition) {
+      button.disabled = true;
+      status.textContent =
+        'Speech recognition is not supported in this browser.';
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = function() {
+        button.textContent = '⏹ Stop speaking';
+        status.textContent = 'Listening...';
+      };
+
+      recognition.onresult = function(event) {
+        let transcript = '';
+
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+
+        result.textContent = transcript;
+      };
+
+      recognition.onerror = function(event) {
+        status.textContent =
+          'Error: ' + event.error;
+      };
+
+      recognition.onend = function() {
+        button.textContent = '🎤 Start speaking';
+        status.textContent = result.textContent
+          ? 'Finished. You can close this page.'
+          : 'No speech received. Please try again.';
+      };
+
+      button.addEventListener('click', function() {
+        if (button.textContent.includes('Stop')) {
+          recognition.stop();
+          return;
+        }
+
+        result.textContent = '';
+        status.textContent = 'Starting...';
+
+        try {
+          recognition.start();
+        } catch (error) {
+          status.textContent =
+            'Unable to start: ' + error.message;
+        }
+      });
+    }
+  </script>
+
+</body>
+</html>
