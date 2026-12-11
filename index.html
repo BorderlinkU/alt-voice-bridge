@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,18 +15,24 @@
     }
 
     button {
-      padding: 16px 28px;
-      font-size: 18px;
+      padding: 15px 24px;
+      font-size: 17px;
       border: none;
       border-radius: 12px;
       background: #2563eb;
       color: white;
       cursor: pointer;
+      margin: 8px;
     }
 
     button:disabled {
       background: #999;
       cursor: not-allowed;
+    }
+
+    #sendButton {
+      background: #16834a;
+      display: none;
     }
 
     #status {
@@ -51,6 +58,7 @@
   <p>Tap the button and speak in English.</p>
 
   <button id="startButton">🎤 Start speaking</button>
+  <button id="sendButton">Use this text in simulator</button>
 
   <div id="status">Ready.</div>
   <div id="result"></div>
@@ -61,10 +69,12 @@
       window.webkitSpeechRecognition;
 
     const button = document.getElementById('startButton');
+    const sendButton = document.getElementById('sendButton');
     const status = document.getElementById('status');
     const result = document.getElementById('result');
 
     let recognition;
+    let finalTranscript = '';
 
     if (!SpeechRecognition) {
       button.disabled = true;
@@ -83,25 +93,35 @@
       };
 
       recognition.onresult = function(event) {
-        let transcript = '';
+        let interimTranscript = '';
 
-        for (let i = 0; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript;
+          } else {
+            interimTranscript += transcript;
+          }
         }
 
-        result.textContent = transcript;
+        result.textContent =
+          finalTranscript + interimTranscript;
       };
 
       recognition.onerror = function(event) {
-        status.textContent =
-          'Error: ' + event.error;
+        status.textContent = 'Error: ' + event.error;
       };
 
       recognition.onend = function() {
         button.textContent = '🎤 Start speaking';
-        status.textContent = result.textContent
-          ? 'Finished. You can close this page.'
-          : 'No speech received. Please try again.';
+
+        if (finalTranscript.trim()) {
+          status.textContent = 'Speech recognized. Ready to send.';
+          sendButton.style.display = 'inline-block';
+        } else {
+          status.textContent = 'No speech received. Please try again.';
+        }
       };
 
       button.addEventListener('click', function() {
@@ -110,15 +130,44 @@
           return;
         }
 
+        finalTranscript = '';
         result.textContent = '';
+        sendButton.style.display = 'none';
         status.textContent = 'Starting...';
 
         try {
           recognition.start();
         } catch (error) {
-          status.textContent =
-            'Unable to start: ' + error.message;
+          status.textContent = 'Unable to start: ' + error.message;
         }
+      });
+
+      sendButton.addEventListener('click', function() {
+        const transcript = finalTranscript.trim();
+
+        if (!transcript) return;
+
+        if (!window.opener || window.opener.closed) {
+          status.textContent =
+            'No simulator window found. Open this page from the simulator to send text.';
+          return;
+        }
+
+        window.opener.postMessage(
+          {
+            type: 'ALT_VOICE_RESULT',
+            transcript: transcript
+          },
+          'https://script.google.com'
+        );
+
+        status.textContent = 'Text sent to the simulator!';
+        sendButton.disabled = true;
+        sendButton.textContent = 'Sent ✓';
+
+        setTimeout(function() {
+          window.close();
+        }, 800);
       });
     }
   </script>
