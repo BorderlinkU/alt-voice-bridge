@@ -4,93 +4,576 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ALT Voice Input</title>
+  <title>ALT Conversation Practice</title>
+
   <style>
+    * { box-sizing: border-box; }
+
     body {
+      margin: 0;
       font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 30px 15px;
-      background: #f5f7fb;
-      color: #243047;
+      background: #f3f5f9;
+      color: #253047;
     }
 
-    button {
-      padding: 15px 24px;
-      font-size: 17px;
-      border: none;
-      border-radius: 12px;
-      background: #2563eb;
-      color: white;
+    .app {
+      max-width: 850px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+
+    h1 { margin: 0 0 8px; font-size: 27px; }
+    h2 { font-size: 21px; }
+    .subtitle { color: #68758a; margin-bottom: 24px; }
+
+    .panel {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 3px 14px rgba(20,35,60,.06);
+    }
+
+    .characters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .character {
+      border: 2px solid #e3e8f0;
+      border-radius: 13px;
+      padding: 18px;
       cursor: pointer;
-      margin: 8px;
+      background: white;
+      text-align: left;
+      color: inherit;
+      transition: .2s;
+    }
+
+    .character:hover {
+      border-color: #5277d9;
+      transform: translateY(-2px);
+    }
+
+    .character-image {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #f3f5f9;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .student-image {
+      width: 180px;
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #f3f5f9;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .character p { color: #68758a; font-size: 14px; }
+
+    .tag {
+      display: inline-block;
+      background: #eef2f8;
+      border-radius: 20px;
+      padding: 5px 10px;
+      font-size: 12px;
+      margin: 3px 3px 0 0;
+    }
+
+    .hidden { display: none !important; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .chatbox {
+      height: 420px;
+      overflow-y: auto;
+      padding: 18px;
+      background: #f7f8fb;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .message {
+      max-width: 82%;
+      padding: 12px 15px;
+      border-radius: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .student {
+      align-self: flex-start;
+      background: white;
+      border: 1px solid #e4e8ef;
+    }
+
+    .alt {
+      align-self: flex-end;
+      background: #e5edff;
+    }
+
+    .sender {
+      font-size: 11px;
+      font-weight: bold;
+      color: #69758a;
+      margin-bottom: 4px;
+    }
+
+    .composer {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: stretch;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid #dce2ec;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+
+    button { font: inherit; }
+
+    .primary, .secondary, .danger, .mic-button {
+      border: 0;
+      border-radius: 9px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .primary { background: #4269c8; color: white; }
+    .secondary { background: #edf1f7; color: #34415a; }
+    .danger { background: #fff0ed; color: #a13d2c; }
+
+    .mic-button {
+      background: #edf1f7;
+      color: #34415a;
+      min-width: 54px;
+      font-size: 20px;
+    }
+
+    .mic-button.listening {
+      background: #ffe1df;
+      color: #b42318;
     }
 
     button:disabled {
-      background: #999;
+      opacity: .5;
       cursor: not-allowed;
     }
 
-    #sendButton {
-      background: #16834a;
-      display: none;
+    .status {
+      min-height: 22px;
+      color: #68758a;
+      font-size: 13px;
+      margin-top: 9px;
     }
 
-    #status {
-      margin: 24px auto;
-      max-width: 500px;
-      line-height: 1.5;
-    }
-
-    #result {
-      margin: 20px auto;
-      padding: 15px;
-      background: white;
-      border-radius: 10px;
-      max-width: 500px;
-      min-height: 45px;
+    .feedback {
+      line-height: 1.65;
+      white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+
+    .feedback h2 { margin-top: 22px; }
+    .note { color: #68758a; font-size: 13px; }
+
+    .voice-note {
+      color: #68758a;
+      font-size: 12px;
+      margin-top: 7px;
+    }
+
+    @media(max-width: 520px) {
+      .panel { padding: 16px; }
+      .chatbox { height: 55vh; }
+      .composer { gap: 7px; }
+      .composer input { width: 100%; padding: 12px; }
+      .composer button { padding: 12px; }
+      .mic-button { min-width: 48px; }
     }
   </style>
 </head>
+
 <body>
+  <main class="app">
+    <h1>ALT Conversation Practice</h1>
+    <p class="subtitle">
+      Practise natural English conversations with Japanese students.
+    </p>
 
-  <h2>ALT Voice Input</h2>
-  <p>Tap the button and speak in English.</p>
+    <section id="selection" class="panel">
+      <h2>Choose your conversation partner</h2>
+      <p class="note">
+        Choose a student and start a conversation about their interests.
+      </p>
+      <div id="characters" class="characters">
+        Loading characters...
+      </div>
+    </section>
 
-  <button id="startButton">🎤 Start speaking</button>
-  <button id="sendButton">Use this text in simulator</button>
+    <section id="conversation" class="panel hidden">
+      <div class="topbar">
+        <div>
+          <img id="studentImage" class="student-image" alt="Student">
+          <h2 id="studentName" style="margin:0"></h2>
+          <p id="studentInfo" class="note"></p>
+        </div>
 
-  <div id="status">Ready.</div>
-  <div id="result"></div>
+        <button class="secondary" onclick="backToSelection()">
+          Change character
+        </button>
+      </div>
+
+      <div id="chatbox" class="chatbox" aria-live="polite"></div>
+
+      <div class="composer">
+        <input
+          id="messageInput"
+          type="text"
+          placeholder="Speak or type your message..."
+          maxlength="1000"
+          onkeydown="handleKey(event)"
+          aria-label="Your message"
+        >
+
+        <button
+          id="micButton"
+          class="mic-button"
+          type="button"
+          onclick="toggleMicrophone()"
+          title="Start voice input"
+          aria-label="Start voice input"
+        >🎤</button>
+
+        <button
+          id="sendButton"
+          class="primary"
+          onclick="send()"
+        >Send</button>
+      </div>
+
+      <p class="voice-note">
+        Click the microphone and speak. Your words will appear here.
+        Check your message before pressing Send.
+      </p>
+
+      <div id="status" class="status" aria-live="polite"></div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:10px">
+        <button
+          id="endButton"
+          class="danger"
+          onclick="endConversation()"
+        >
+          End conversation and get feedback
+        </button>
+      </div>
+    </section>
+
+    <section id="feedbackPanel" class="panel hidden">
+      <h2>Your conversation feedback</h2>
+      <p class="note">
+        Here are some suggestions to help you develop your communication skills.
+      </p>
+      <div id="feedbackText" class="feedback"></div>
+      <div style="margin-top:24px">
+        <button class="primary" onclick="startOver()">
+          Practise with another student
+        </button>
+      </div>
+    </section>
+  </main>
 
   <script>
-    const SpeechRecognition =
-      window.SpeechRecognition ||
-      window.webkitSpeechRecognition;
+    const API_URL =
+      'https://alt-voice-bridge.geraldo-uribe.workers.dev/';
 
-    const button = document.getElementById('startButton');
-    const sendButton = document.getElementById('sendButton');
-    const status = document.getElementById('status');
-    const result = document.getElementById('result');
-
-    let recognition;
+    let selectedCharacter = null;
+    let history = [];
+    let busy = false;
+    let recognition = null;
+    let listening = false;
     let finalTranscript = '';
 
-    if (!SpeechRecognition) {
-      button.disabled = true;
-      status.textContent =
-        'Speech recognition is not supported in this browser.';
-    } else {
+    const characterImageCache = {};
+
+    const greetings = {
+      gerald: "Hi! How are you? Hey, do you like motorcycles?",
+      kairu: "Hello... Do you listen to K-pop?",
+      masami: "Hi! Do you like music? I play the keyboard!"
+    };
+
+    // All requests go through the Cloudflare Worker.
+    async function api(action, parameters = {}) {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          action,
+          ...parameters
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Server returned status ' + response.status);
+      }
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || 'The request failed.');
+      }
+
+      return result.data;
+    }
+
+    function show(id) {
+      ['selection', 'conversation', 'feedbackPanel'].forEach(section => {
+        document.getElementById(section).classList.add('hidden');
+      });
+
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    async function loadCharacterImage(characterId) {
+      if (characterImageCache[characterId]) {
+        return characterImageCache[characterId];
+      }
+
+      const imageUrl = await api('getCharacterImage', {
+        characterId
+      });
+
+      characterImageCache[characterId] = imageUrl;
+      return imageUrl;
+    }
+
+    async function loadCharacters() {
+      const container = document.getElementById('characters');
+      container.textContent = 'Loading characters...';
+
+      try {
+        const characters = await api('getCharacters');
+        renderCharacters(characters);
+      } catch (error) {
+        container.textContent =
+          'Unable to load characters: ' + error.message;
+      }
+    }
+
+    function renderCharacters(characters) {
+      const container = document.getElementById('characters');
+      container.innerHTML = '';
+
+      characters.forEach(character => {
+        const card = document.createElement('button');
+        card.className = 'character';
+
+        const avatar = document.createElement('img');
+        avatar.className = 'character-image';
+        avatar.alt = character.name;
+        avatar.src = '';
+
+        loadCharacterImage(character.id)
+          .then(imageUrl => {
+            avatar.src = imageUrl;
+          })
+          .catch(error => {
+            console.error('Image loading failed:', error);
+          });
+
+        const name = document.createElement('strong');
+        name.textContent = character.name;
+
+        const description = document.createElement('p');
+        description.textContent = character.personality;
+
+        const level = document.createElement('span');
+        level.className = 'tag';
+        level.textContent = character.level + ' English';
+
+        const topic = document.createElement('span');
+        topic.className = 'tag';
+        topic.textContent = character.topic;
+
+        card.append(avatar, name, description, level, topic);
+        card.onclick = () => startConversation(character);
+
+        container.appendChild(card);
+      });
+    }
+
+    async function startConversation(character) {
+      selectedCharacter = character;
+      history = [];
+
+      document.getElementById('studentName').textContent = character.name;
+
+      document.getElementById('studentInfo').textContent =
+        character.level + ' English · ' + character.topic;
+
+      const studentImage = document.getElementById('studentImage');
+      studentImage.src = '';
+
+      try {
+        studentImage.src = await loadCharacterImage(character.id);
+      } catch (error) {
+        console.error('Could not load student image:', error);
+      }
+
+      document.getElementById('chatbox').innerHTML = '';
+      document.getElementById('status').textContent = '';
+      document.getElementById('messageInput').value = '';
+
+      const greeting = character.opening || greetings[character.id];
+
+      addMessage('model', greeting);
+      history.push({ role: 'model', text: greeting });
+
+      show('conversation');
+      document.getElementById('messageInput').focus();
+    }
+
+    function addMessage(role, text) {
+      const box = document.getElementById('chatbox');
+      const bubble = document.createElement('div');
+
+      bubble.className =
+        'message ' + (role === 'user' ? 'alt' : 'student');
+
+      const sender = document.createElement('div');
+      sender.className = 'sender';
+      sender.textContent =
+        role === 'user' ? 'YOU' : selectedCharacter.name;
+
+      const content = document.createElement('div');
+      content.textContent = text;
+
+      bubble.append(sender, content);
+      box.appendChild(bubble);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleKey(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        send();
+      }
+    }
+
+    async function send() {
+      if (busy || listening) return;
+
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+
+      if (!message || !selectedCharacter) return;
+
+      const previousHistory = history.slice();
+
+      history.push({ role: 'user', text: message });
+      addMessage('user', message);
+
+      input.value = '';
+      setBusy(true);
+
+      document.getElementById('status').textContent =
+        selectedCharacter.name + ' is typing...';
+
+      try {
+        const reply = await api('sendMessage', {
+          characterId: selectedCharacter.id,
+          history: previousHistory,
+          message
+        });
+
+        history.push({ role: 'model', text: reply });
+        addMessage('model', reply);
+
+        document.getElementById('status').textContent = '';
+        input.focus();
+
+      } catch (error) {
+        history = previousHistory;
+
+        document.getElementById('status').textContent =
+          'Sorry, something went wrong: ' + error.message;
+
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function setBusy(value) {
+      busy = value;
+
+      document.getElementById('sendButton').disabled = value;
+      document.getElementById('endButton').disabled = value;
+      document.getElementById('messageInput').disabled = value;
+      document.getElementById('micButton').disabled = value;
+    }
+
+    // Inline microphone using the browser's speech recognition.
+    function toggleMicrophone() {
+      if (busy) return;
+
+      const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        document.getElementById('status').textContent =
+          'Speech recognition is not supported in this browser. Please use Chrome or type your message.';
+        return;
+      }
+
+      if (listening) {
+        recognition.stop();
+        return;
+      }
+
       recognition = new SpeechRecognition();
       recognition.lang = 'en-US';
       recognition.continuous = false;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
-      recognition.onstart = function() {
-        button.textContent = '⏹ Stop speaking';
-        status.textContent = 'Listening...';
-      };
+      finalTranscript = '';
+      listening = true;
+
+      const micButton = document.getElementById('micButton');
+      const input = document.getElementById('messageInput');
+
+      micButton.textContent = '⏹';
+      micButton.classList.add('listening');
+      micButton.title = 'Stop speaking';
+
+      document.getElementById('status').textContent =
+        'Listening... Speak now.';
 
       recognition.onresult = function(event) {
         let interimTranscript = '';
@@ -105,72 +588,106 @@
           }
         }
 
-        result.textContent =
-          finalTranscript + interimTranscript;
+        const preview = finalTranscript + interimTranscript;
+        input.value = preview.slice(0, 1000);
       };
 
       recognition.onerror = function(event) {
-        status.textContent = 'Error: ' + event.error;
+        document.getElementById('status').textContent =
+          'Microphone error: ' + event.error;
       };
 
       recognition.onend = function() {
-        button.textContent = '🎤 Start speaking';
+        listening = false;
+
+        micButton.textContent = '🎤';
+        micButton.classList.remove('listening');
+        micButton.title = 'Start voice input';
 
         if (finalTranscript.trim()) {
-          status.textContent = 'Speech recognized. Ready to send.';
-          sendButton.style.display = 'inline-block';
+          const transcript = finalTranscript.trim();
+          input.value = transcript.slice(0, 1000);
+          input.focus();
+
+          document.getElementById('status').textContent =
+            'Speech recognized. Check your message and press Send.';
         } else {
-          status.textContent = 'No speech received. Please try again.';
+          input.value = '';
+
+          document.getElementById('status').textContent =
+            'No speech received. Please try again.';
         }
       };
 
-      button.addEventListener('click', function() {
-        if (button.textContent.includes('Stop')) {
-          recognition.stop();
-          return;
-        }
+      try {
+        recognition.start();
+      } catch (error) {
+        listening = false;
+        micButton.textContent = '🎤';
+        micButton.classList.remove('listening');
 
-        finalTranscript = '';
-        result.textContent = '';
-        sendButton.style.display = 'none';
-        status.textContent = 'Starting...';
-
-        try {
-          recognition.start();
-        } catch (error) {
-          status.textContent = 'Unable to start: ' + error.message;
-        }
-      });
-
-      sendButton.addEventListener('click', function() {
-        const transcript = finalTranscript.trim();
-
-        if (!transcript) return;
-
-        if (!window.opener || window.opener.closed) {
-          status.textContent =
-            'No simulator window found. Open this page from the simulator to send text.';
-          return;
-        }
-
-        window.opener.postMessage(
-          {
-            type: 'ALT_VOICE_RESULT',
-            transcript: transcript
-          },
-          'https://script.google.com'
-        );
-
-        status.textContent = 'Text sent to the simulator!';
-        sendButton.disabled = true;
-        sendButton.textContent = 'Sent ✓';
-
-        setTimeout(function() {
-          window.close();
-        }, 800);
-      });
+        document.getElementById('status').textContent =
+          'Unable to start microphone: ' + error.message;
+      }
     }
-  </script>
 
+    async function endConversation() {
+      if (busy || !history.length) return;
+
+      if (!confirm('Finish this conversation and generate your feedback?')) {
+        return;
+      }
+
+      setBusy(true);
+
+      document.getElementById('status').textContent =
+        'Preparing your feedback...';
+
+      try {
+        const result = await api('getFeedback', {
+          characterId: selectedCharacter.id,
+          history
+        });
+
+        document.getElementById('feedbackText').textContent = result;
+        show('feedbackPanel');
+
+      } catch (error) {
+        document.getElementById('status').textContent =
+          'Could not generate feedback: ' + error.message;
+
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function backToSelection() {
+      if (busy || listening) return;
+
+      if (!confirm('Leave this conversation? Your conversation will not be saved.')) {
+        return;
+      }
+
+      selectedCharacter = null;
+      history = [];
+
+      show('selection');
+    }
+
+    function startOver() {
+      if (busy || listening) return;
+
+      selectedCharacter = null;
+      history = [];
+
+      document.getElementById('feedbackText').textContent = '';
+
+      show('selection');
+      loadCharacters();
+    }
+
+    // Initialise the application.
+    loadCharacters();
+  </script>
 </body>
 </html>
