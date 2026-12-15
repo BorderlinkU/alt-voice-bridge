@@ -297,7 +297,28 @@
       <p class="note">
         Here are some suggestions to help you develop your communication skills.
       </p>
+
       <div id="feedbackText" class="feedback"></div>
+
+      <!-- Transcript copy buttons -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
+        <button
+          class="secondary"
+          onclick="copyTranscript()"
+        >
+          📋 Copy conversation transcript
+        </button>
+
+        <button
+          class="secondary"
+          onclick="copyFeedbackAndTranscript()"
+        >
+          📄 Copy feedback and transcript
+        </button>
+      </div>
+
+      <p id="copyStatus" class="status" aria-live="polite"></p>
+
       <div style="margin-top:24px">
         <button class="primary" onclick="startOver()">
           Practise with another student
@@ -639,6 +660,8 @@
         });
 
         document.getElementById('feedbackText').textContent = result;
+        document.getElementById('copyStatus').textContent = '';
+
         show('feedbackPanel');
 
       } catch (error) {
@@ -648,6 +671,86 @@
       } finally {
         setBusy(false);
       }
+    }
+
+    // Create a readable transcript from the actual conversation history.
+    function createTranscript() {
+      if (!selectedCharacter || !history.length) {
+        return '';
+      }
+
+      const lines = [
+        'ALT Conversation Practice',
+        'Character: ' + selectedCharacter.name,
+        'Topic: ' + selectedCharacter.topic,
+        '',
+        'Conversation Transcript',
+        '------------------------',
+        ''
+      ];
+
+      history.forEach(message => {
+        const speaker =
+          message.role === 'user'
+            ? 'ALT'
+            : selectedCharacter.name;
+
+        lines.push(speaker + ': ' + message.text);
+        lines.push('');
+      });
+
+      return lines.join('\n');
+    }
+
+    // Copy text using the browser clipboard.
+    async function copyTextToClipboard(text) {
+      const status = document.getElementById('copyStatus');
+
+      try {
+        await navigator.clipboard.writeText(text);
+
+        status.textContent =
+          'Copied successfully! You can now paste it wherever you need.';
+
+      } catch (error) {
+        status.textContent =
+          'Unable to copy automatically. Please check your browser permissions.';
+      }
+    }
+
+    // Copy only the conversation.
+    function copyTranscript() {
+      const transcript = createTranscript();
+
+      if (!transcript) {
+        document.getElementById('copyStatus').textContent =
+          'There is no conversation transcript to copy.';
+        return;
+      }
+
+      copyTextToClipboard(transcript);
+    }
+
+    // Copy both the feedback and the conversation.
+    function copyFeedbackAndTranscript() {
+      const transcript = createTranscript();
+      const feedback =
+        document.getElementById('feedbackText').textContent;
+
+      if (!transcript) {
+        document.getElementById('copyStatus').textContent =
+          'There is no conversation transcript to copy.';
+        return;
+      }
+
+      const combined =
+        'CONVERSATION FEEDBACK\n' +
+        '=====================\n\n' +
+        feedback +
+        '\n\n\n' +
+        transcript;
+
+      copyTextToClipboard(combined);
     }
 
     function backToSelection() {
@@ -670,6 +773,7 @@
       history = [];
 
       document.getElementById('feedbackText').textContent = '';
+      document.getElementById('copyStatus').textContent = '';
 
       show('selection');
       loadCharacters();
