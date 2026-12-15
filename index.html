@@ -319,12 +319,6 @@
 
     const characterImageCache = {};
 
-    const greetings = {
-      gerald: "Hi! How are you? Hey, do you like motorcycles?",
-      kairu: "Hello... Do you listen to K-pop?",
-      masami: "Hi! Do you like music? I play the keyboard!"
-    };
-
     // All requests go through the Cloudflare Worker.
     async function api(action, parameters = {}) {
       const response = await fetch(API_URL, {
@@ -448,11 +442,6 @@
       document.getElementById('chatbox').innerHTML = '';
       document.getElementById('status').textContent = '';
       document.getElementById('messageInput').value = '';
-
-      const greeting = character.opening || greetings[character.id];
-
-      addMessage('model', greeting);
-      history.push({ role: 'model', text: greeting });
 
       show('conversation');
       document.getElementById('messageInput').focus();
